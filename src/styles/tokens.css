@@ -1,0 +1,104 @@
+/* ==========================================================================
+   BLACKWATCH // WEB OF INTRIGUE DESIGN TOKENS (PROTOTYPE 2008 · NYZ DAY 10)
+   Burnt-crimson obsidian void + bioluminescent amber-orange neurons + icy DARPA cyan
+   ========================================================================== */
+
+:root {
+  /* Core Burnt-Crimson Void & Neural Substrates */
+  --void:           #050101;
+  --bg-deep:        #090202;
+  --bg-panel:       rgba(11, 4, 4, 0.94);
+  --bg-elevated:    rgba(19, 7, 7, 0.96);
+  --bg-card:        rgba(16, 6, 6, 0.88);
+  --bg-inset:       rgba(6, 2, 2, 0.95);
+
+  /* Organic Neural Borders */
+  --border-crimson: rgba(168, 28, 22, 0.42);
+  --border-amber:   rgba(255, 140, 26, 0.55);
+  --border-dim:     rgba(120, 24, 18, 0.26);
+  --border-darpa:   rgba(76, 201, 240, 0.48);
+
+  /* Bioluminescent Prototype Palette */
+  --amber:          #ff8c1a;
+  --amber-bright:   #ffb84d;
+  --amber-hot:      #ffd98a;
+  --amber-dim:      rgba(255, 140, 26, 0.16);
+
+  --crimson:        #d91e26;
+  --crimson-bright: #ff2e38;
+  --crimson-deep:   #5e090c;
+  --crimson-dim:    rgba(217, 30, 38, 0.18);
+
+  /* Exclusive DARPA Optical Blue (Kraken's NVG lenses & core bio-seal) */
+  --darpa-cyan:     #4cc9f0;
+  --darpa-glow:     rgba(76, 201, 240, 0.22);
+
+  /* High-Contrast Clinical Editorial Typography */
+  --text-bright:    #f6f0ea;
+  --text:           #dfd4ca;
+  --text-muted:     #a89186;
+  --text-dim:       #735952;
+
+  /* 4-Tier Cyrillic Typography */
+  --font-hero:      'Russo One', 'Oswald', sans-serif;
+  --font-display:   'Oswald', 'Segoe UI', sans-serif;
+  --font-mono:      'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-body:      'IBM Plex Sans', 'Segoe UI', sans-serif;
+
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+  --hud-top-h:      46px;
+  --hud-bot-h:      44px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--void);
+  color: var(--text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: rgba(255, 140, 26, 0.38);
+  color: #fff6ec;
+}
+
+/* Custom slim crimson-amber scrollbar inside reader panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(8, 2, 2, 0.8);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(217, 30, 38, 0.45);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 140, 26, 0.72);
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--amber-bright);
+  outline-offset: 2px;
+}
