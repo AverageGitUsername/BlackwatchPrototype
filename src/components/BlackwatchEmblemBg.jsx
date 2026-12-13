@@ -130,11 +130,12 @@ export default function BlackwatchEmblemBg({ cameraRef }) {
       const el = anchorRef.current;
       const snap = cameraRef.current;
       if (el && snap) {
+        const mobileFit = snap.vw < 640 ? Math.max(0.56, snap.vw / 560) : 1;
         const px = (WORLD_CX - snap.x) * PARALLAX * snap.zoom;
         const py =
           (WORLD_ANCHOR_Y - WORLD_CENTER_Y) * snap.zoom +
           (WORLD_CENTER_Y - snap.y) * PARALLAX * snap.zoom;
-        const scale = 0.48 + snap.zoom * 0.44;
+        const scale = (0.48 + snap.zoom * 0.44) * mobileFit;
         el.style.transform = `translate3d(calc(-50% + ${px.toFixed(1)}px), calc(-50% + ${py.toFixed(1)}px), 0) scale(${scale.toFixed(3)})`;
       }
       rafId = requestAnimationFrame(tick);

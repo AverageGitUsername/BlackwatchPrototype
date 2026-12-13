@@ -35,9 +35,6 @@ export default function BootScreen({ open, onUnlock }) {
     setProgress(15);
     setReady(false);
 
-    // Warm browser HTTP cache for goo.mp3 so Web Audio plays immediately on Space/click
-    fetch('./media/sfx/goo.mp3').catch(() => {});
-
     const timers = BOOT_STEPS.slice(1).map((step, idx) =>
       setTimeout(() => {
         setVisibleCount(idx + 2);

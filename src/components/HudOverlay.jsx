@@ -189,7 +189,8 @@ export default function HudOverlay({
             }}
             title="Открыть всё досье целиком одним текстом"
           >
-            ДОСЬЕ ЦЕЛИКОМ
+            <span className="hud-txt-full">ДОСЬЕ ЦЕЛИКОМ</span>
+            <span className="hud-txt-short">ДОСЬЕ</span>
           </button>
           <button
             type="button"
@@ -223,11 +224,12 @@ export default function HudOverlay({
             onClick={() => audioEngine.toggleMute()}
             title="Звук (M)"
           >
-            {muted ? 'ЗВУК: ВЫКЛ' : 'ЗВУК: ВКЛ'}
+            <span className="hud-txt-full">{muted ? 'ЗВУК: ВЫКЛ' : 'ЗВУК: ВКЛ'}</span>
+            <span className="hud-txt-short">{muted ? 'ВЫКЛ' : 'ЗВУК'}</span>
           </button>
           <button
             type="button"
-            className="hud-btn"
+            className="hud-btn hud-btn-help"
             onClick={() => {
               audioEngine.click();
               onOpenHotkeys();
@@ -353,7 +355,8 @@ export default function HudOverlay({
             ))}
           </div>
           <span className={`progress-label${isComplete ? ' is-full' : ''}`}>
-            ПАУТИНА ИНТРИГ · {progressPct}% ЗАВЕРШЕНО
+            <span className="hud-txt-full">ПАУТИНА ИНТРИГ · </span>
+            {progressPct}% ЗАВЕРШЕНО
           </span>
         </div>
 

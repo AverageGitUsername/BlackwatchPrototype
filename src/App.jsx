@@ -5,6 +5,7 @@ import {
   WEB_NODES
 } from './data/webData.js';
 import { audioEngine } from './utils/audioEngine.js';
+import { preloadAllAssets } from './utils/preloadAssets.js';
 import BiomassVeil from './components/BiomassVeil.jsx';
 import BlackwatchEmblemBg from './components/BlackwatchEmblemBg.jsx';
 import BootScreen from './components/BootScreen.jsx';
@@ -162,6 +163,11 @@ export default function App() {
 
   const handleCameraTick = useCallback(snapshot => {
     cameraSnapRef.current = snapshot;
+  }, []);
+
+  // Preload and decode all chapter images & SFX/radio buffers silently on mount (during BootScreen)
+  useEffect(() => {
+    preloadAllAssets();
   }, []);
 
   // Start BGM on first user gesture if BootScreen was already skipped in session

@@ -641,11 +641,112 @@
   white-space: nowrap;
 }
 
-@media (max-width: 600px) {
-  .reader-scroll {
-    padding: 16px 16px 24px;
+@media (max-width: 768px) {
+  .reader-drawer {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--hud-bot-h) + env(safe-area-inset-bottom));
+    width: 100%;
+    height: min(68dvh, calc(100dvh - var(--hud-top-h) - var(--hud-bot-h) - env(safe-area-inset-bottom) - 10px));
+    border-left: none;
+    border-top: 2px solid var(--border-amber);
+    box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.9);
+    transform: translateY(106%);
   }
+
+  .reader-drawer.is-threat {
+    border-left-color: transparent;
+    border-top-color: rgba(255, 46, 56, 0.85);
+  }
+
+  .reader-drawer.is-core {
+    border-left-color: transparent;
+    border-top-color: var(--darpa-cyan);
+  }
+
+  .reader-drawer.is-open {
+    transform: translateY(0);
+  }
+
+  .reader-topbar {
+    padding: 10px 14px;
+  }
+
+  .reader-kicker {
+    font-size: 0.63rem;
+  }
+
+  .reader-close {
+    min-height: 34px;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+
+  .reader-scroll {
+    padding: 14px 16px 24px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .reader-media.is-portrait {
+    aspect-ratio: 16 / 11;
+  }
+
+  .optical-btn {
+    min-height: 36px;
+    font-size: 0.63rem;
+    padding: 6px 4px;
+  }
+
+  .reader-title {
+    font-size: 1.25rem;
+  }
+
   .dossier-grid {
     grid-template-columns: 1fr;
+  }
+
+  .radio-ctrl {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .radio-play-btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 38px;
+  }
+
+  .reader-footer {
+    padding: 10px 14px;
+  }
+
+  .nav-step-btn {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 0.68rem;
+  }
+
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .modal-card {
+    max-height: 90dvh;
+  }
+
+  .modal-head {
+    padding: 12px 14px;
+  }
+
+  .modal-title {
+    font-size: 0.9rem;
+  }
+
+  .modal-body {
+    padding: 16px;
+    gap: 18px;
+    -webkit-overflow-scrolling: touch;
   }
 }

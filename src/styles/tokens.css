@@ -50,6 +50,13 @@
   --hud-bot-h:      44px;
 }
 
+@media (max-width: 768px) {
+  :root {
+    --hud-top-h: 84px;
+    --hud-bot-h: 40px;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -61,6 +68,7 @@ body,
 #root {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   overflow: hidden;

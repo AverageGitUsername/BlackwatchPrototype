@@ -67,6 +67,8 @@ class WebOfIntrigueAudio {
     this.bgmStarted = false;
     this.bgmFadeTimer = 0;
     this.noiseBuf = null;
+    this.rawBuffers = new Map();
+    this.rawPrefetchPromise = null;
     this.buffers = new Map();
     this.preloadPromise = null;
     this.activeUiSource = null;
@@ -219,19 +221,53 @@ class WebOfIntrigueAudio {
     return true;
   }
 
-  preloadBuffers() {
-    if (this.preloadPromise || !this.ctx) return this.preloadPromise;
-    this.preloadPromise = Promise.all(
+  prefetchRawSamples() {
+    if (this.rawPrefetchPromise || typeof fetch === 'undefined') {
+      return this.rawPrefetchPromise;
+    }
+    this.rawPrefetchPromise = Promise.all(
       Object.entries(SAMPLE_URLS).map(async ([key, url]) => {
+        if (this.rawBuffers.has(key)) return;
         try {
           const res = await fetch(url);
           if (!res.ok) return;
           const arr = await res.arrayBuffer();
-          const decoded = await this.ctx.decodeAudioData(arr);
-          this.buffers.set(key, decoded);
+          this.rawBuffers.set(key, arr);
         } catch {}
       })
     );
+    return this.rawPrefetchPromise;
+  }
+
+  async decodeKey(key) {
+    if (!this.ctx) return null;
+    if (this.buffers.has(key)) return this.buffers.get(key);
+    try {
+      let raw = this.rawBuffers.get(key);
+      if (!raw) {
+        const url = SAMPLE_URLS[key];
+        if (!url) return null;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        raw = await res.arrayBuffer();
+        this.rawBuffers.set(key, raw);
+      }
+      const decoded = await this.ctx.decodeAudioData(raw.slice(0));
+      this.buffers.set(key, decoded);
+      return decoded;
+    } catch {
+      return null;
+    }
+  }
+
+  preloadBuffers() {
+    if (this.preloadPromise || !this.ctx) return this.preloadPromise;
+    this.preloadPromise = (async () => {
+      if (this.rawPrefetchPromise) {
+        await this.rawPrefetchPromise;
+      }
+      await Promise.all(Object.keys(SAMPLE_URLS).map(key => this.decodeKey(key)));
+    })();
     return this.preloadPromise;
   }
 
@@ -293,12 +329,8 @@ class WebOfIntrigueAudio {
 
   async playGooTear() {
     if (this.muted || !this.ensureCtx()) return;
-    if (!this.buffers.has('goo')) {
-      await this.preloadBuffers();
-    }
-    if (this.muted) return;
-    const buf = this.buffers.get('goo');
-    if (!buf) return;
+    const buf = this.buffers.get('goo') || (await this.decodeKey('goo'));
+    if (this.muted || !buf) return;
 
     const now = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();

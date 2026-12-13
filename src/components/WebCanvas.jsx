@@ -22,6 +22,9 @@ function hash01(seed) {
 }
 
 function getFitZoom(width, height) {
+  if (width < 640) {
+    return clamp(Math.min(width / 1150, height / 1380), 0.48, 0.68);
+  }
   const usableW = Math.max(320, width - 80);
   const usableH = Math.max(240, height - 130);
   return clamp(Math.min(usableW / 2150, usableH / 1220), 0.48, 0.96);
@@ -431,11 +434,22 @@ const WebCanvas = forwardRef(function WebCanvas(
       if (!node || !canvas) return;
       const rect = canvas.getBoundingClientRect();
       const cam = camRef.current;
-      const targetZoom = clamp(Math.max(cam.targetZoom, 0.92), 0.78, 1.35);
-      const screenCenterBias = drawerOpen && rect.width > 820 ? 0.16 * rect.width : 0;
-      cam.targetZoom = targetZoom;
-      cam.targetX = node.x + screenCenterBias / targetZoom;
-      cam.targetY = node.y;
+      const isMobile = rect.width <= 768;
+      const targetZoom = isMobile
+        ? clamp(Math.max(cam.targetZoom, 0.72), 0.64, 1.15)
+        : clamp(Math.max(cam.targetZoom, 0.92), 0.78, 1.35);
+
+      if (isMobile) {
+        cam.targetZoom = targetZoom;
+        cam.targetX = node.x;
+        // Place node + label cleanly in upper exposed sky band above the 68dvh bottom-sheet drawer
+        cam.targetY = node.y + (drawerOpen ? (0.338 * rect.height) / targetZoom : 0);
+      } else {
+        const screenCenterBias = drawerOpen && rect.width > 820 ? 0.16 * rect.width : 0;
+        cam.targetZoom = targetZoom;
+        cam.targetX = node.x + screenCenterBias / targetZoom;
+        cam.targetY = node.y;
+      }
       cam.vx = 0;
       cam.vy = 0;
     },
@@ -507,20 +521,21 @@ const WebCanvas = forwardRef(function WebCanvas(
     const nodeMap = new Map(WEB_NODES.map(n => [n.id, n]));
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, rect.width < 768 ? 1.5 : 2);
       canvas.width = Math.max(1, Math.round(rect.width * dpr));
       canvas.height = Math.max(1, Math.round(rect.height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       if (!camRef.current.initialized) {
         const fit = getFitZoom(rect.width, rect.height);
+        const startY = rect.width < 640 ? 730 : WORLD_H * 0.49;
         camRef.current.zoom = fit;
         camRef.current.targetZoom = fit;
         camRef.current.x = WORLD_W * 0.5;
-        camRef.current.y = WORLD_H * 0.49;
+        camRef.current.y = startY;
         camRef.current.targetX = WORLD_W * 0.5;
-        camRef.current.targetY = WORLD_H * 0.49;
+        camRef.current.targetY = startY;
         camRef.current.initialized = true;
       }
     };
@@ -537,13 +552,13 @@ const WebCanvas = forwardRef(function WebCanvas(
       };
     };
 
-    const hitTestNode = (sx, sy) => {
+    const hitTestNode = (sx, sy, isTouch = false) => {
       const w = screenToWorld(sx, sy);
       for (let i = WEB_NODES.length - 1; i >= 0; i -= 1) {
         const node = WEB_NODES[i];
         const dx = w.x - node.x;
         const dy = w.y - node.y;
-        const hitR = node.radius + 26;
+        const hitR = node.radius + (isTouch ? 40 : 26);
         if (dx * dx + dy * dy <= hitR * hitR) {
           return node;
         }
@@ -551,35 +566,99 @@ const WebCanvas = forwardRef(function WebCanvas(
       return null;
     };
 
+    const activePointers = new Map();
+    const pinchRef = {
+      active: false,
+      prevDist: 0,
+      prevMidX: 0,
+      prevMidY: 0,
+      wasPinched: false
+    };
+
     const onPointerDown = event => {
-      if (event.button !== 0) return;
-      canvas.setPointerCapture(event.pointerId);
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      try {
+        canvas.setPointerCapture(event.pointerId);
+      } catch {}
       const rect = canvas.getBoundingClientRect();
       const sx = event.clientX - rect.left;
       const sy = event.clientY - rect.top;
-      dragRef.current = {
-        down: true,
-        moved: false,
-        startX: sx,
-        startY: sy,
-        lastX: sx,
-        lastY: sy,
-        lastTime: performance.now()
-      };
-      camRef.current.vx = 0;
-      camRef.current.vy = 0;
+
+      activePointers.set(event.pointerId, { x: sx, y: sy, pointerType: event.pointerType });
+
+      if (activePointers.size === 1) {
+        pinchRef.active = false;
+        pinchRef.wasPinched = false;
+        dragRef.current = {
+          down: true,
+          moved: false,
+          startX: sx,
+          startY: sy,
+          lastX: sx,
+          lastY: sy,
+          lastTime: performance.now()
+        };
+        camRef.current.vx = 0;
+        camRef.current.vy = 0;
+      } else if (activePointers.size >= 2) {
+        const pts = Array.from(activePointers.values());
+        const p0 = pts[0];
+        const p1 = pts[1];
+        dragRef.current.down = false;
+        dragRef.current.moved = true;
+        pinchRef.active = true;
+        pinchRef.wasPinched = true;
+        pinchRef.prevDist = Math.max(10, Math.hypot(p1.x - p0.x, p1.y - p0.y));
+        pinchRef.prevMidX = (p0.x + p1.x) * 0.5;
+        pinchRef.prevMidY = (p0.y + p1.y) * 0.5;
+        camRef.current.vx = 0;
+        camRef.current.vy = 0;
+      }
     };
 
     const onPointerMove = event => {
       const rect = canvas.getBoundingClientRect();
       const sx = event.clientX - rect.left;
       const sy = event.clientY - rect.top;
-      const drag = dragRef.current;
 
-      if (drag.down) {
+      if (activePointers.has(event.pointerId)) {
+        activePointers.set(event.pointerId, { x: sx, y: sy, pointerType: event.pointerType });
+      }
+
+      if (pinchRef.active && activePointers.size >= 2) {
+        const pts = Array.from(activePointers.values());
+        const p0 = pts[0];
+        const p1 = pts[1];
+        const dist = Math.max(10, Math.hypot(p1.x - p0.x, p1.y - p0.y));
+        const midX = (p0.x + p1.x) * 0.5;
+        const midY = (p0.y + p1.y) * 0.5;
+
+        const cam = camRef.current;
+        const beforeW = {
+          x: (pinchRef.prevMidX - rect.width / 2) / cam.targetZoom + cam.targetX,
+          y: (pinchRef.prevMidY - rect.height / 2) / cam.targetZoom + cam.targetY
+        };
+
+        const scaleFactor = dist / pinchRef.prevDist;
+        const nextZoom = clamp(cam.targetZoom * scaleFactor, MIN_ZOOM, MAX_ZOOM);
+        cam.targetZoom = nextZoom;
+        cam.targetX = clamp(beforeW.x - (midX - rect.width / 2) / nextZoom, 120, WORLD_W - 120);
+        cam.targetY = clamp(beforeW.y - (midY - rect.height / 2) / nextZoom, 100, WORLD_H - 100);
+        cam.zoom = cam.targetZoom;
+        cam.x = cam.targetX;
+        cam.y = cam.targetY;
+
+        pinchRef.prevDist = dist;
+        pinchRef.prevMidX = midX;
+        pinchRef.prevMidY = midY;
+        return;
+      }
+
+      const drag = dragRef.current;
+      if (drag.down && activePointers.size <= 1) {
         const dx = sx - drag.lastX;
         const dy = sy - drag.lastY;
-        if (Math.hypot(sx - drag.startX, sy - drag.startY) > 5) drag.moved = true;
+        if (Math.hypot(sx - drag.startX, sy - drag.startY) > 6) drag.moved = true;
 
         const cam = camRef.current;
         const wxDelta = dx / cam.zoom;
@@ -601,31 +680,40 @@ const WebCanvas = forwardRef(function WebCanvas(
         return;
       }
 
-      const hit = hitTestNode(sx, sy);
-      const nextHover = hit ? hit.id : null;
-      if (nextHover !== hoveredIdRef.current) {
-        hoveredIdRef.current = nextHover;
-        if (nextHover) audioEngine.synapseHover();
+      if (event.pointerType === 'mouse') {
+        const hit = hitTestNode(sx, sy, false);
+        const nextHover = hit ? hit.id : null;
+        if (nextHover !== hoveredIdRef.current) {
+          hoveredIdRef.current = nextHover;
+          if (nextHover) audioEngine.synapseHover();
+        }
+        canvas.style.cursor = hit ? 'pointer' : 'grab';
       }
-      canvas.style.cursor = hit ? 'pointer' : 'grab';
     };
 
     const onPointerUp = event => {
-      const drag = dragRef.current;
-      if (!drag.down) return;
-      drag.down = false;
+      activePointers.delete(event.pointerId);
       try {
         canvas.releasePointerCapture(event.pointerId);
       } catch {}
 
-      if (!drag.moved) {
+      if (activePointers.size < 2) {
+        pinchRef.active = false;
+      }
+
+      const drag = dragRef.current;
+      if (drag.down && !drag.moved && !pinchRef.wasPinched && activePointers.size === 0) {
         const rect = canvas.getBoundingClientRect();
         const sx = event.clientX - rect.left;
         const sy = event.clientY - rect.top;
-        const hit = hitTestNode(sx, sy);
+        const hit = hitTestNode(sx, sy, event.pointerType !== 'mouse');
         if (hit && selectCbRef.current) {
           selectCbRef.current(hit.id);
         }
+      }
+
+      if (activePointers.size === 0) {
+        drag.down = false;
       }
       canvas.style.cursor = hoveredIdRef.current ? 'pointer' : 'grab';
     };
@@ -654,6 +742,7 @@ const WebCanvas = forwardRef(function WebCanvas(
     canvas.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('wheel', onWheel, { passive: false });
 
     let rafId = 0;
@@ -1090,6 +1179,7 @@ const WebCanvas = forwardRef(function WebCanvas(
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('wheel', onWheel);
     };
   }, []);
