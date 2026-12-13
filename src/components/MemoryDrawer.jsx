@@ -161,7 +161,7 @@ export default function MemoryDrawer({ node, onClose, onNavigate }) {
 
         {node.kind === 'locked' && (
           <div className="locked-panel">
-            <span className="locked-badge">УЗЕЛ НЕДОСТУПЕН // ОЖИДАНИЕ ВЫДАЧИ</span>
+            <span className="locked-badge">УЗЕЛ НЕДОСТУПЕН // СИНХРОНИЗАЦИЯ ПРЕРВАНА</span>
             <div className="locked-slots">
               {node.lockedSlots.map(item => (
                 <div className="locked-slot" key={item.slot}>
